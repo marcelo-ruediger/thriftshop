@@ -12,8 +12,13 @@ import 'logo.dart';
 import 'meldungen.dart';
 
 class _Ziel {
-  const _Ziel(this.titel, this.pfad, this.icon, this.iconAktiv);
+  const _Ziel(this.titel, this.pfad, this.icon, this.iconAktiv, {String? titelKopfzeile})
+    : titelKopfzeile = titelKopfzeile ?? titel;
   final String titel;
+
+  /// Beschriftung in der Kopfzeile (Desktop). Dort ist Platz für die genauere Bezeichnung;
+  /// die untere Leiste auf dem Handy behält den kurzen Titel.
+  final String titelKopfzeile;
   final String pfad;
   final IconData icon;
   final IconData iconAktiv;
@@ -31,6 +36,8 @@ const _bestellungen = _Ziel(
   '/bestellungen',
   Icons.receipt_long_outlined,
   Icons.receipt_long,
+  // Für das Personal steht daneben „Verwaltung“ mit allen Bestellungen - daher „Meine“
+  titelKopfzeile: 'Meine Bestellungen',
 );
 const _konto = _Ziel('Konto', '/konto', Icons.person_outline, Icons.person);
 const _verwaltung = _Ziel(
@@ -168,7 +175,7 @@ class _Kopfzeile extends StatelessWidget {
               const SizedBox(width: Abstand.xl),
               for (final ziel in ziele)
                 _NavLink(
-                  titel: ziel.titel,
+                  titel: ziel.titelKopfzeile,
                   aktiv: aktiv(ziel),
                   beiTipp: () => context.go(ziel.pfad),
                 ),
