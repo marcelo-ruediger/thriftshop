@@ -35,12 +35,15 @@ class FavoritKnopf extends StatelessWidget {
       return;
     }
     final favoriten = context.read<FavoritenProvider>();
+    // Auf der Favoriten-Seite verschwindet die Karte beim Entfernen sofort - lehnt der
+    // Server ab, muss die Meldung trotzdem erscheinen
+    final melder = Melder.von(context);
     try {
       // Ein leeres Herz heißt "merken", ein gefülltes "entfernen" - auch wenn die
       // Liste beim Antippen noch gar nicht geladen war
       await favoriten.setzen(produkt, gemerkt: !favoriten.istFavorit(produkt.produktId));
     } on ApiFehler catch (fehler) {
-      if (context.mounted) meldung(context, fehler.nachricht, fehler: true);
+      melder.zeigen(fehler.nachricht, fehler: true);
     }
   }
 

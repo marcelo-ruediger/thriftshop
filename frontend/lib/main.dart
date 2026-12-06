@@ -54,6 +54,18 @@ Future<void> main() async {
       warenkorb.abgleichen(katalog.produkte);
     }
   });
+  // Die Merkliste kommt frisch vom Server und kann Artikel enthalten, die erst nach dem
+  // Start der App eingestellt oder umbenannt wurden. Dann den Katalog still nachladen,
+  // damit ihre Produktseite sie findet - je Liste höchstens einmal.
+  List<Produkt>? geprueft;
+  favoriten.addListener(() {
+    final gemerkt = favoriten.produkte;
+    if (gemerkt == null || identical(gemerkt, geprueft) || !katalog.geladen) return;
+    geprueft = gemerkt;
+    if (gemerkt.any((produkt) => katalog.produktNachSlug(produkt.slug) == null)) {
+      katalog.laden(still: true);
+    }
+  });
   // Nach dem Abmelden bleiben keine Daten des vorherigen Benutzers im Speicher;
   // nach dem Anmelden wird die Merkliste des Kontos geholt (für die Herzen im Katalog)
   var warAngemeldet = false;

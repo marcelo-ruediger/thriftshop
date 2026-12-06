@@ -82,8 +82,47 @@ class _FavoritenScreenState extends State<FavoritenScreen> {
           'Meine Favoriten',
           untertitel: anzahl == 0 ? null : '$anzahl Artikel gemerkt',
         ),
+        // Die Liste ist da, aber das Aktualisieren beim Öffnen schlug fehl
+        if (produkte != null && favoriten.fehler != null)
+          _NichtAktuell(erneutVersuchen: favoriten.laden),
         inhalt,
       ],
+    );
+  }
+}
+
+
+/// Hinweis über der Liste: Sie zeigt den letzten bekannten Stand, nicht den des Servers.
+class _NichtAktuell extends StatelessWidget {
+  const _NichtAktuell({required this.erneutVersuchen});
+
+  final VoidCallback erneutVersuchen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: Abstand.md),
+      padding: const EdgeInsets.only(left: Abstand.md, right: Abstand.sm),
+      decoration: BoxDecoration(
+        color: AppFarben.fehlerHell,
+        borderRadius: BorderRadius.circular(Rundung.md),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off_outlined, size: 20, color: AppFarben.fehler),
+          const SizedBox(width: Abstand.sm + 4),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Abstand.sm + 4),
+              child: Text(
+                'Die Liste konnte nicht aktualisiert werden – du siehst den letzten Stand.',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+          ),
+          TextButton(onPressed: erneutVersuchen, child: const Text('Erneut versuchen')),
+        ],
+      ),
     );
   }
 }

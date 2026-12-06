@@ -130,7 +130,9 @@ class AppShell extends StatelessWidget {
                 selectedIcon: _mitZaehler(
                   context,
                   ziel,
-                  Icon(keinerAktiv ? ziel.icon : ziel.iconAktiv),
+                  keinerAktiv
+                      ? Icon(ziel.icon, color: Theme.of(context).colorScheme.onSurfaceVariant)
+                      : Icon(ziel.iconAktiv),
                 ),
                 label: ziel.titel,
               ),
