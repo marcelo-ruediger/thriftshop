@@ -14,6 +14,7 @@ import '../../screens/auth/registrieren_screen.dart';
 import '../../screens/bestellung/bestaetigung_screen.dart';
 import '../../screens/bestellung/checkout_screen.dart';
 import '../../screens/bestellung/meine_bestellungen_screen.dart';
+import '../../screens/favoriten/favoriten_screen.dart';
 import '../../screens/katalog/katalog_screen.dart';
 import '../../screens/katalog/produkt_screen.dart';
 import '../../screens/konto/konto_screen.dart';
@@ -23,7 +24,7 @@ import '../../widgets/seiten_inhalt.dart';
 import '../../widgets/zustands_anzeigen.dart';
 
 /// Bereiche, die eine Anmeldung voraussetzen.
-const _geschuetzt = ['/checkout', '/bestellungen', '/konto', '/admin'];
+const _geschuetzt = ['/checkout', '/bestellungen', '/favoriten', '/konto', '/admin'];
 const _anmeldeseiten = ['/login', '/registrieren'];
 
 GoRouter routerErstellen(AuthProvider auth) {
@@ -52,13 +53,17 @@ GoRouter routerErstellen(AuthProvider auth) {
     routes: [
       GoRoute(
         path: '/login',
-        builder: (context, state) =>
-            LoginScreen(weiter: state.uri.queryParameters['weiter']),
+        builder: (context, state) => LoginScreen(
+          weiter: state.uri.queryParameters['weiter'],
+          merken: state.uri.queryParameters['merken'],
+        ),
       ),
       GoRoute(
         path: '/registrieren',
-        builder: (context, state) =>
-            RegistrierenScreen(weiter: state.uri.queryParameters['weiter']),
+        builder: (context, state) => RegistrierenScreen(
+          weiter: state.uri.queryParameters['weiter'],
+          merken: state.uri.queryParameters['merken'],
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) =>
@@ -76,6 +81,7 @@ GoRouter routerErstellen(AuthProvider auth) {
             '/bestellungen/:id/danke',
             (state) => BestaetigungScreen(bestellungId: state.pathParameters['id']!),
           ),
+          _seite('/favoriten', (state) => const FavoritenScreen()),
           _seite('/konto', (state) => const KontoScreen()),
           _seite('/admin', (state) => const AdminUebersichtScreen()),
           _seite('/admin/produkte', (state) => const AdminProdukteScreen()),

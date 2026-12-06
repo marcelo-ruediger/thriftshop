@@ -18,6 +18,7 @@ from app.core.sicherheit import (
 )
 from app.dao.benutzer_dao import BenutzerDAO
 from app.dao.bestellung_dao import BestellungDAO
+from app.dao.favorit_dao import FavoritDAO
 from app.models import Benutzer
 from app.schemas import (
     BenutzerAusgabe,
@@ -135,8 +136,8 @@ def profil_loeschen(benutzer: Benutzer = Depends(aktueller_benutzer), db=Depends
     """Löscht das eigene Konto (DSGVO - Recht auf Vergessenwerden).
 
     Gibt es Bestellungen, werden noch laufende storniert (die Ware geht zurück in den
-    Shop), Anmerkungen und persönliche Daten entfernt und der Datensatz anonymisiert,
-    damit die Buchhaltung konsistent bleibt.
+    Shop), Anmerkungen, Favoriten und persönliche Daten entfernt und der Datensatz
+    anonymisiert, damit die Buchhaltung konsistent bleibt.
     """
     _demo_konto_schuetzen(benutzer)
     dao = BenutzerDAO(db)
@@ -156,5 +157,6 @@ def profil_loeschen(benutzer: Benutzer = Depends(aktueller_benutzer), db=Depends
         if bestellung.status in ("Offen", "In Bearbeitung"):
             service.status_aendern(bestellung, "Storniert")
     bestell_dao.anmerkungen_entfernen(benutzer.benutzer_id)
+    FavoritDAO(db).alle_entfernen(benutzer.benutzer_id)
     dao.anonymisieren(benutzer.benutzer_id)  # schließt die Transaktion ab
     return Response(status_code=204)

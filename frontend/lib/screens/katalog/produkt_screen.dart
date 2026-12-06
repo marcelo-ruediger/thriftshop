@@ -11,6 +11,7 @@ import '../../models/produkt.dart';
 import '../../providers/katalog_provider.dart';
 import '../../providers/warenkorb_provider.dart';
 import '../../widgets/abzeichen.dart';
+import '../../widgets/favorit_knopf.dart';
 import '../../widgets/meldungen.dart';
 import '../../widgets/mengen_waehler.dart';
 import '../../widgets/preis.dart';
@@ -60,16 +61,26 @@ class ProduktScreen extends StatelessWidget {
     final aehnliche = katalog.aehnliche(produkt);
     final bild = AspectRatio(
       aspectRatio: 1,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: AppFarben.linie),
-          borderRadius: BorderRadius.circular(Rundung.xl),
-        ),
-        child: ProduktBild(
-          produkt.bildUrl,
-          beschreibung: produkt.bezeichnung,
-          rundung: Rundung.xl - 1,
-        ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: AppFarben.linie),
+              borderRadius: BorderRadius.circular(Rundung.xl),
+            ),
+            child: ProduktBild(
+              produkt.bildUrl,
+              beschreibung: produkt.bezeichnung,
+              rundung: Rundung.xl - 1,
+            ),
+          ),
+          Positioned(
+            top: Abstand.md,
+            right: Abstand.md,
+            child: FavoritKnopf(produkt, groesse: 48),
+          ),
+        ],
       ),
     );
     // Der Schlüssel setzt die Mengenauswahl zurück, wenn zu einem anderen Produkt gewechselt wird

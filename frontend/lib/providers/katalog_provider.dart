@@ -95,6 +95,13 @@ class KatalogProvider extends ChangeNotifier {
     return null;
   }
 
+  Produkt? produktNachId(String id) {
+    for (final p in _produkte) {
+      if (p.produktId == id) return p;
+    }
+    return null;
+  }
+
   Produkt? produktNachSlug(String slug) {
     for (final p in _produkte) {
       if (p.slug == slug) return p;

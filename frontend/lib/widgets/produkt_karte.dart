@@ -10,6 +10,7 @@ import '../core/utils/format.dart';
 import '../models/produkt.dart';
 import '../providers/katalog_provider.dart';
 import 'abzeichen.dart';
+import 'favorit_knopf.dart';
 import 'preis.dart';
 import 'produkt_bild.dart';
 
@@ -76,6 +77,12 @@ class _ProduktKarteState extends State<ProduktKarte> {
                         top: Abstand.sm + 2,
                         left: Abstand.sm + 2,
                         child: _Etikett(produkt),
+                      ),
+                      // Eigener Knopf über dem Foto: ein Tipp darauf öffnet nicht das Produkt
+                      Positioned(
+                        top: Abstand.sm,
+                        right: Abstand.sm,
+                        child: FavoritKnopf(produkt, groesse: 36),
                       ),
                     ],
                   ),

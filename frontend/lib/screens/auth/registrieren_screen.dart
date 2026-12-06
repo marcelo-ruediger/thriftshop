@@ -9,13 +9,17 @@ import '../../core/constants/design_tokens.dart';
 import '../../core/network/api_client.dart';
 import '../../core/utils/validierung.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/favoriten_provider.dart';
 import 'auth_rahmen.dart';
 
 class RegistrierenScreen extends StatefulWidget {
-  const RegistrierenScreen({super.key, this.weiter});
+  const RegistrierenScreen({super.key, this.weiter, this.merken});
 
   /// Seite, zu der nach der Registrierung weitergeleitet wird.
   final String? weiter;
+
+  /// Produkt, dessen Herz ein Gast angetippt hat - wird nach der Registrierung gemerkt.
+  final String? merken;
 
   @override
   State<RegistrierenScreen> createState() => _RegistrierenScreenState();
@@ -47,6 +51,8 @@ class _RegistrierenScreenState extends State<RegistrierenScreen> {
       _sendet = true;
       _fehler = null;
     });
+    // Nach der Registrierung ist diese Seite schon geschlossen - deshalb vorher holen
+    final favoriten = context.read<FavoritenProvider>();
     try {
       await context.read<AuthProvider>().registrieren(
         vorname: _vorname.text.trim(),
@@ -55,6 +61,9 @@ class _RegistrierenScreenState extends State<RegistrierenScreen> {
         telefon: _telefon.text.trim().isEmpty ? null : _telefon.text.trim(),
         passwort: _passwort.text,
       );
+      // Klappt das Merken nicht, bleibt das Herz leer und lässt sich erneut antippen
+      final merken = widget.merken;
+      if (merken != null) favoriten.merken(merken).ignore();
     } on ApiFehler catch (fehler) {
       if (!mounted) return;
       setState(() {
@@ -66,10 +75,7 @@ class _RegistrierenScreenState extends State<RegistrierenScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final anmelden = Uri(
-      path: '/login',
-      queryParameters: widget.weiter == null ? null : {'weiter': widget.weiter},
-    ).toString();
+    final anmelden = anmeldeAdresse('/login', weiter: widget.weiter, merken: widget.merken);
 
     return AuthRahmen(
       titel: 'Konto erstellen',

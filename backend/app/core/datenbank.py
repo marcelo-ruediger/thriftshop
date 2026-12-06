@@ -98,6 +98,15 @@ CREATE TABLE IF NOT EXISTS bestellposition (
     produkt_id          CHAR(36) NOT NULL REFERENCES produkt(produkt_id) ON DELETE RESTRICT
 );
 
+-- Merkliste: welche Produkte ein Konto als Favorit markiert hat.
+-- ON DELETE CASCADE: mit dem Konto verschwinden auch seine Favoriten
+CREATE TABLE IF NOT EXISTS favorit (
+    benutzer_id CHAR(36) NOT NULL REFERENCES benutzer(benutzer_id) ON DELETE CASCADE,
+    produkt_id  CHAR(36) NOT NULL REFERENCES produkt(produkt_id) ON DELETE CASCADE,
+    erstellt_am DATETIME NOT NULL,
+    PRIMARY KEY (benutzer_id, produkt_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_produkt_kategorie ON produkt(kategorie_id);
 CREATE INDEX IF NOT EXISTS idx_bestellung_benutzer ON bestellung(benutzer_id);
 CREATE INDEX IF NOT EXISTS idx_position_bestellung ON bestellposition(bestellung_id);
