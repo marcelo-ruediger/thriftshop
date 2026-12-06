@@ -33,10 +33,18 @@ class FavoritDAO:
         return [Produkt(**zeile) for zeile in zeilen]
 
     def hinzufuegen(self, benutzer_id: UUID, produkt_id: UUID) -> None:
-        """Merkt ein Produkt. Ist es schon gemerkt, ändert sich nichts."""
+        """Merkt ein Produkt. Ist es schon gemerkt, ändert sich nichts.
+
+        Das Konto wird in derselben Anweisung geprüft: Wird es zwischen der Anmeldeprüfung
+        und diesem Eintrag gelöscht oder anonymisiert (zweiter Tab), bleibt keine Zeile zurück.
+        """
         self.db.execute(
-            "INSERT OR IGNORE INTO favorit (benutzer_id, produkt_id, erstellt_am) VALUES (?, ?, ?)",
-            (benutzer_id, produkt_id, jetzt()),
+            """
+            INSERT OR IGNORE INTO favorit (benutzer_id, produkt_id, erstellt_am)
+            SELECT benutzer_id, ?, ? FROM benutzer
+            WHERE benutzer_id = ? AND passwort_hash != ''
+            """,
+            (produkt_id, jetzt(), benutzer_id),
         )
 
     def entfernen(self, benutzer_id: UUID, produkt_id: UUID) -> None:

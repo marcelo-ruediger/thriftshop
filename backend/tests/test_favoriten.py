@@ -6,6 +6,7 @@ verschwinden mit dem Konto.
 import uuid
 
 from app.core.datenbank import verbinden
+from app.dao.favorit_dao import FavoritDAO
 
 
 def _merken(client, header, produkt):
@@ -125,4 +126,31 @@ def test_beim_anonymisieren_werden_die_favoriten_entfernt(
 
     # Mit Bestellungen bleibt der Datensatz anonymisiert erhalten - die Merkliste nicht
     assert client.delete("/api/auth/profil", headers=header).status_code == 204
+    assert _zeilen_in_der_datenbank(benutzer["benutzer_id"]) == 0
+
+
+
+def test_fuer_ein_anonymisiertes_konto_wird_nichts_mehr_gemerkt(
+    client, neuer_kunde, produkt_anlegen, ohne_demo_modus
+):
+    """Ein Merken, das die Anmeldeprüfung noch bestanden hat, kommt nach dem Löschen zu spät."""
+    header, benutzer, _ = neuer_kunde
+    produkt = produkt_anlegen()
+    bestellung = client.post(
+        "/api/bestellungen",
+        headers=header,
+        json={"positionen": [{"produkt_id": produkt["produkt_id"], "menge": 1}]},
+    )
+    assert bestellung.status_code == 201, bestellung.text
+    assert client.delete("/api/auth/profil", headers=header).status_code == 204
+
+    db = verbinden()
+    try:
+        FavoritDAO(db).hinzufuegen(
+            uuid.UUID(benutzer["benutzer_id"]), uuid.UUID(produkt["produkt_id"])
+        )
+        db.commit()
+    finally:
+        db.close()
+
     assert _zeilen_in_der_datenbank(benutzer["benutzer_id"]) == 0

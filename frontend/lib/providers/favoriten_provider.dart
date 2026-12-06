@@ -1,10 +1,11 @@
 /// Merkliste des angemeldeten Kontos. Die Liste selbst liegt in der Datenbank -
-/// hier steht nur, welche Produkte gemerkt sind.
+/// hier steht der zuletzt vom Server geholte Stand.
 library;
 
 import 'package:flutter/foundation.dart';
 
 import '../core/network/api_client.dart';
+import '../models/produkt.dart';
 import '../services/shop_api.dart';
 
 class FavoritenProvider extends ChangeNotifier {
@@ -12,7 +13,7 @@ class FavoritenProvider extends ChangeNotifier {
 
   final ShopApi _api;
 
-  List<String>? _ids;
+  List<Produkt>? _produkte;
   String? _fehler;
   Future<void>? _ladevorgang;
 
@@ -20,15 +21,17 @@ class FavoritenProvider extends ChangeNotifier {
   /// zum vorherigen Konto und werden verworfen.
   int _sitzung = 0;
 
-  /// Zählt die Änderungen, damit eine parallel geladene Liste sie nicht überschreibt.
+  /// Zählt Beginn und Ende jeder Änderung. Eine Liste, die vor dem Ende einer
+  /// Änderung angefragt wurde, kann älter sein als diese und wird verworfen.
   int _aenderungen = 0;
   final Set<String> _unterwegs = {};
 
-  /// IDs der gemerkten Produkte, zuletzt gemerkte zuerst. `null`, solange nicht geladen.
-  List<String>? get ids => _ids;
+  /// Die gemerkten Produkte, zuletzt gemerkte zuerst. `null`, solange nicht geladen.
+  List<Produkt>? get produkte => _produkte;
   String? get fehler => _fehler;
 
-  bool istFavorit(String produktId) => _ids?.contains(produktId) ?? false;
+  bool istFavorit(String produktId) =>
+      _produkte?.any((produkt) => produkt.produktId == produktId) ?? false;
 
   /// Lädt die Merkliste vom Server. Mehrere Aufrufe gleichzeitig teilen sich eine Anfrage.
   Future<void> laden() {
@@ -45,13 +48,18 @@ class FavoritenProvider extends ChangeNotifier {
   Future<void> _laden() async {
     final sitzung = _sitzung;
     final stand = _aenderungen;
+    // Ein neuer Versuch beginnt ohne die Meldung des letzten - sonst bleibt sie
+    // stehen, bis die Antwort da ist, und "Erneut versuchen" wirkt wie tot
+    if (_fehler != null) {
+      _fehler = null;
+      notifyListeners();
+    }
     try {
       final produkte = await _api.favoriten();
       if (sitzung != _sitzung) return;
-      // Wurde währenddessen ein Herz angetippt, ist die Liste hier schon aktueller
-      if (_ids != null && (stand != _aenderungen || _unterwegs.isNotEmpty)) return;
-      _ids = [for (final produkt in produkte) produkt.produktId];
-      _fehler = null;
+      // Wurde währenddessen etwas geändert, ist der Stand hier schon aktueller
+      if (stand != _aenderungen || _unterwegs.isNotEmpty) return;
+      _produkte = produkte;
     } on ApiFehler catch (fehler) {
       if (sitzung != _sitzung) return;
       _fehler = fehler.nachricht;
@@ -59,54 +67,78 @@ class FavoritenProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Merkt das Produkt oder nimmt es von der Merkliste.
+  /// Merkt das Produkt ([gemerkt] = `true`) oder nimmt es von der Merkliste.
+  ///
+  /// Der Aufrufer nennt den gewünschten Zustand, statt umzuschalten: Ein Herz,
+  /// das leer gezeichnet war, weil die Liste noch fehlte, darf einen vorhandenen
+  /// Favoriten nicht entfernen. Steht das Produkt schon im gewünschten Zustand,
+  /// passiert nichts.
   ///
   /// Das Herz reagiert sofort; lehnt der Server ab, wird die Änderung
   /// zurückgenommen und der [ApiFehler] weitergereicht.
-  Future<void> umschalten(String produktId) async {
-    if (_ids == null) await laden();
-    final ids = _ids;
-    if (ids == null) {
+  Future<void> setzen(Produkt produkt, {required bool gemerkt}) async {
+    final sitzung = _sitzung;
+    if (_produkte == null) await laden();
+    if (sitzung != _sitzung) return; // inzwischen abgemeldet
+    // Ohne Liste und ohne Fehler wurde die Antwort verworfen (siehe [merken]): neu holen
+    if (_produkte == null && _fehler == null) {
+      await laden();
+      if (sitzung != _sitzung) return;
+    }
+    final liste = _produkte;
+    if (liste == null) {
       throw ApiFehler(_fehler ?? 'Die Favoriten konnten nicht geladen werden.');
     }
-    if (!_unterwegs.add(produktId)) return; // Doppelklick: die erste Anfrage läuft noch
+    final id = produkt.produktId;
+    final platz = liste.indexWhere((eintrag) => eintrag.produktId == id);
+    if ((platz >= 0) == gemerkt) return;
+    if (!_unterwegs.add(id)) return; // Doppelklick: die erste Anfrage läuft noch
 
-    final sitzung = _sitzung;
-    final vorherigerPlatz = ids.indexOf(produktId);
-    final merken = vorherigerPlatz < 0;
     _aenderungen++;
-    _ids = [
-      if (merken) produktId,
-      for (final id in ids)
-        if (id != produktId) id,
+    _produkte = [
+      if (gemerkt) produkt,
+      for (final eintrag in liste)
+        if (eintrag.produktId != id) eintrag,
     ];
     notifyListeners();
 
     try {
-      if (merken) {
-        await _api.favoritMerken(produktId);
+      if (gemerkt) {
+        await _api.favoritMerken(id);
       } else {
-        await _api.favoritEntfernen(produktId);
+        await _api.favoritEntfernen(id);
       }
     } on ApiFehler {
       if (sitzung != _sitzung) return;
-      final aktuell = [...?_ids]..remove(produktId);
-      if (!merken) aktuell.insert(vorherigerPlatz.clamp(0, aktuell.length), produktId);
-      _ids = aktuell;
+      final aktuell = [...?_produkte]..removeWhere((eintrag) => eintrag.produktId == id);
+      if (!gemerkt) aktuell.insert(platz.clamp(0, aktuell.length), liste[platz]);
+      _produkte = aktuell;
       notifyListeners();
       rethrow;
     } finally {
-      _unterwegs.remove(produktId);
+      // Nach einem Abmelden gehören Sperre und Zähler schon dem nächsten Konto
+      if (sitzung == _sitzung) {
+        _unterwegs.remove(id);
+        _aenderungen++;
+      }
     }
   }
 
-  /// Merkt das Produkt, falls es noch nicht auf der Merkliste steht - anders als
-  /// [umschalten] nimmt das einen vorhandenen Favoriten nie wieder heraus.
+  /// Merkt ein Produkt, von dem nur die ID bekannt ist - nach dem Anmelden, wenn
+  /// ein Gast vorher ein Herz angetippt hat.
+  ///
+  /// Entscheidet nichts anhand der geladenen Liste: Merken ist auf dem Server
+  /// wiederholbar, ein vorhandener Favorit bleibt also in jedem Fall erhalten.
   Future<void> merken(String produktId) async {
     final sitzung = _sitzung;
-    if (_ids == null) await laden();
-    if (sitzung != _sitzung || istFavorit(produktId)) return;
-    await umschalten(produktId);
+    await _api.favoritMerken(produktId);
+    if (sitzung != _sitzung) return;
+    // Eine Liste, die vor dem Merken angefragt wurde, kennt das Produkt evtl. noch
+    // nicht: verwerfen lassen, ihr Ende abwarten und danach frisch laden
+    _aenderungen++;
+    await _ladevorgang;
+    if (sitzung != _sitzung) return;
+    await laden();
   }
 
   /// Beim Abmelden: nichts vom vorherigen Konto behalten.
@@ -114,7 +146,7 @@ class FavoritenProvider extends ChangeNotifier {
     _sitzung++;
     // Eine noch laufende Anfrage gehört zum alten Konto - das nächste lädt neu
     _ladevorgang = null;
-    _ids = null;
+    _produkte = null;
     _fehler = null;
     _unterwegs.clear();
     notifyListeners();

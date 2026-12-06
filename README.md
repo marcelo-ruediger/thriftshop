@@ -156,7 +156,7 @@ Interactive API documentation is available at `/api/docs` while the backend is r
 make test
 ```
 
-- **Backend:** 82 pytest tests run the real API against a temporary SQLite database — sign-up and
+- **Backend:** 83 pytest tests run the real API against a temporary SQLite database — sign-up and
   login, role checks on every admin route, pricing, stock booking, order status transitions
   (including two requests racing each other), favourites, image upload, demo-mode masking,
   seeding.

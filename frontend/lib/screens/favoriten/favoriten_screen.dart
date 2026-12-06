@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/design_tokens.dart';
 import '../../providers/favoriten_provider.dart';
-import '../../providers/katalog_provider.dart';
 import '../../widgets/produkt_karte.dart';
 import '../../widgets/seiten_inhalt.dart';
 import '../../widgets/zustands_anzeigen.dart';
@@ -33,26 +32,18 @@ class _FavoritenScreenState extends State<FavoritenScreen> {
   @override
   Widget build(BuildContext context) {
     final favoriten = context.watch<FavoritenProvider>();
-    final katalog = context.watch<KatalogProvider>();
-    final ids = favoriten.ids;
+    // Die Produkte kommen mit der Merkliste vom Server - nicht aus dem Katalog, der
+    // beim Start der App geladen wurde und neuere Artikel noch nicht kennt
+    final produkte = favoriten.produkte;
 
     Widget inhalt;
     var anzahl = 0;
-    if (ids == null || !katalog.geladen) {
-      // Nach einem Neuladen der Seite sind Katalog und Merkliste beide noch unterwegs
-      final fehler = favoriten.fehler ?? katalog.fehler;
+    if (produkte == null) {
+      final fehler = favoriten.fehler;
       inhalt = fehler != null
-          ? Hinweisflaeche.fehler(
-              nachricht: fehler,
-              erneutVersuchen: () {
-                favoriten.laden();
-                if (!katalog.geladen) katalog.laden();
-              },
-            )
+          ? Hinweisflaeche.fehler(nachricht: fehler, erneutVersuchen: favoriten.laden)
           : const SizedBox(height: 320, child: Ladeanzeige());
     } else {
-      // Preise und Bestände kommen aus dem Katalog; was dort fehlt, ist nicht mehr im Shop
-      final produkte = [for (final id in ids) ?katalog.produktNachId(id)];
       anzahl = produkte.length;
       inhalt = produkte.isEmpty
           ? Hinweisflaeche(

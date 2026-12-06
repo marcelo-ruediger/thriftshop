@@ -34,8 +34,11 @@ class FavoritKnopf extends StatelessWidget {
       );
       return;
     }
+    final favoriten = context.read<FavoritenProvider>();
     try {
-      await context.read<FavoritenProvider>().umschalten(produkt.produktId);
+      // Ein leeres Herz heißt "merken", ein gefülltes "entfernen" - auch wenn die
+      // Liste beim Antippen noch gar nicht geladen war
+      await favoriten.setzen(produkt, gemerkt: !favoriten.istFavorit(produkt.produktId));
     } on ApiFehler catch (fehler) {
       if (context.mounted) meldung(context, fehler.nachricht, fehler: true);
     }
