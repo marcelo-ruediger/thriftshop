@@ -7,6 +7,13 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/design_tokens.dart';
 import '../../widgets/logo.dart';
 
+/// Adresse der Anmeldung oder Registrierung. Nimmt mit, wohin es danach geht und
+/// welches Produkt ein Gast merken wollte - auch beim Wechsel zwischen beiden Seiten.
+String anmeldeAdresse(String pfad, {String? weiter, String? merken}) {
+  final parameter = {'weiter': ?weiter, 'merken': ?merken};
+  return Uri(path: pfad, queryParameters: parameter.isEmpty ? null : parameter).toString();
+}
+
 class AuthRahmen extends StatelessWidget {
   const AuthRahmen({
     super.key,

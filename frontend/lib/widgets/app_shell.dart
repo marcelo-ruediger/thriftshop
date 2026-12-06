@@ -12,8 +12,13 @@ import 'logo.dart';
 import 'meldungen.dart';
 
 class _Ziel {
-  const _Ziel(this.titel, this.pfad, this.icon, this.iconAktiv);
+  const _Ziel(this.titel, this.pfad, this.icon, this.iconAktiv, {String? titelKopfzeile})
+    : titelKopfzeile = titelKopfzeile ?? titel;
   final String titel;
+
+  /// Beschriftung in der Kopfzeile (Desktop). Dort ist Platz für die genauere Bezeichnung;
+  /// die untere Leiste auf dem Handy behält den kurzen Titel.
+  final String titelKopfzeile;
   final String pfad;
   final IconData icon;
   final IconData iconAktiv;
@@ -31,6 +36,8 @@ const _bestellungen = _Ziel(
   '/bestellungen',
   Icons.receipt_long_outlined,
   Icons.receipt_long,
+  // Für das Personal steht daneben „Verwaltung“ mit allen Bestellungen - daher „Meine“
+  titelKopfzeile: 'Meine Bestellungen',
 );
 const _konto = _Ziel('Konto', '/konto', Icons.person_outline, Icons.person);
 const _verwaltung = _Ziel(
@@ -67,7 +74,11 @@ class AppShell extends StatelessWidget {
       return Scaffold(
         appBar: PreferredSize(
           preferredSize: const Size.fromHeight(72),
-          child: _Kopfzeile(ziele: ziele, aktiv: _aktiv),
+          child: _Kopfzeile(
+            ziele: ziele,
+            aktiv: _aktiv,
+            favoritenOffen: pfad.startsWith('/favoriten'),
+          ),
         ),
         body: child,
       );
@@ -81,6 +92,8 @@ class AppShell extends StatelessWidget {
       if (auth.istPersonal) _verwaltung,
     ];
     final index = ziele.indexWhere(_aktiv);
+    // Seiten ohne eigenen Eintrag in der Leiste (z.B. die Favoriten): nichts hervorheben
+    final keinerAktiv = index < 0;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -90,6 +103,15 @@ class AppShell extends StatelessWidget {
           borderRadius: BorderRadius.circular(Rundung.sm),
           child: const Logo(hoehe: 34),
         ),
+        // Die untere Leiste ist mit bis zu fünf Einträgen voll - die Favoriten stehen hier oben
+        actions: [
+          IconButton(
+            tooltip: 'Favoriten',
+            onPressed: () => context.go('/favoriten'),
+            icon: Icon(pfad.startsWith('/favoriten') ? Icons.favorite : Icons.favorite_border),
+          ),
+          const SizedBox(width: Abstand.sm),
+        ],
         shape: const Border(bottom: BorderSide(color: AppFarben.linie)),
       ),
       body: child,
@@ -98,13 +120,20 @@ class AppShell extends StatelessWidget {
           border: Border(top: BorderSide(color: AppFarben.linie)),
         ),
         child: NavigationBar(
-          selectedIndex: index < 0 ? 0 : index,
+          selectedIndex: keinerAktiv ? 0 : index,
+          indicatorColor: keinerAktiv ? Colors.transparent : null,
           onDestinationSelected: (i) => context.go(ziele[i].pfad),
           destinations: [
             for (final ziel in ziele)
               NavigationDestination(
                 icon: _mitZaehler(context, ziel, Icon(ziel.icon)),
-                selectedIcon: _mitZaehler(context, ziel, Icon(ziel.iconAktiv)),
+                selectedIcon: _mitZaehler(
+                  context,
+                  ziel,
+                  keinerAktiv
+                      ? Icon(ziel.icon, color: Theme.of(context).colorScheme.onSurfaceVariant)
+                      : Icon(ziel.iconAktiv),
+                ),
                 label: ziel.titel,
               ),
           ],
@@ -136,10 +165,13 @@ class _WarenkorbZaehler extends StatelessWidget {
 }
 
 class _Kopfzeile extends StatelessWidget {
-  const _Kopfzeile({required this.ziele, required this.aktiv});
+  const _Kopfzeile({required this.ziele, required this.aktiv, required this.favoritenOffen});
 
   final List<_Ziel> ziele;
   final bool Function(_Ziel) aktiv;
+
+  /// Das Herz in der Kopfzeile ist gefüllt, solange die Favoriten-Seite offen ist.
+  final bool favoritenOffen;
 
   @override
   Widget build(BuildContext context) {
@@ -168,11 +200,16 @@ class _Kopfzeile extends StatelessWidget {
               const SizedBox(width: Abstand.xl),
               for (final ziel in ziele)
                 _NavLink(
-                  titel: ziel.titel,
+                  titel: ziel.titelKopfzeile,
                   aktiv: aktiv(ziel),
                   beiTipp: () => context.go(ziel.pfad),
                 ),
               const Spacer(),
+              IconButton(
+                tooltip: 'Favoriten',
+                onPressed: () => context.go('/favoriten'),
+                icon: Icon(favoritenOffen ? Icons.favorite : Icons.favorite_border),
+              ),
               IconButton(
                 tooltip: 'Warenkorb',
                 onPressed: () => context.go('/warenkorb'),
@@ -257,6 +294,7 @@ class _KontoMenue extends StatelessWidget {
         const PopupMenuDivider(),
         const PopupMenuItem(value: '/konto', child: Text('Mein Konto')),
         const PopupMenuItem(value: '/bestellungen', child: Text('Meine Bestellungen')),
+        const PopupMenuItem(value: '/favoriten', child: Text('Meine Favoriten')),
         if (auth.istPersonal)
           const PopupMenuItem(value: '/admin', child: Text('Verwaltung')),
         const PopupMenuDivider(),

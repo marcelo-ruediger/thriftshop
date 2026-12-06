@@ -10,6 +10,7 @@ import '../core/utils/format.dart';
 import '../models/produkt.dart';
 import '../providers/katalog_provider.dart';
 import 'abzeichen.dart';
+import 'favorit_knopf.dart';
 import 'preis.dart';
 import 'produkt_bild.dart';
 
@@ -51,64 +52,74 @@ class _ProduktKarteState extends State<ProduktKarte> {
             ),
         ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () => context.go('/produkt/${produkt.slug}'),
-          onHover: (hover) => setState(() => _hover = hover),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: 1,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Opacity(
-                      opacity: produkt.ausverkauft ? 0.45 : 1,
-                      child: ProduktBild(produkt.bildUrl, beschreibung: produkt.bezeichnung),
-                    ),
-                    Positioned(
-                      top: Abstand.sm + 2,
-                      left: Abstand.sm + 2,
-                      child: _Etikett(produkt),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: ProduktKarte.textHoehe,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Abstand.md,
-                    Abstand.sm + 4,
-                    Abstand.md,
-                    Abstand.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      // Der Rahmen liegt in der Dekoration, der Inhalt also 1 px weiter innen. Deshalb wird der
+      // Inhalt auf die innere Rundung beschnitten - sonst überdeckt das Foto den Rahmen in den Ecken.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(Rundung.lg - 1),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => context.go('/produkt/${produkt.slug}'),
+            onHover: (hover) => setState(() => _hover = hover),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      Text(
-                        zustand ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: schrift.bodySmall?.copyWith(fontSize: 12),
+                      Opacity(
+                        opacity: produkt.ausverkauft ? 0.45 : 1,
+                        child: ProduktBild(produkt.bildUrl, beschreibung: produkt.bezeichnung),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        produkt.bezeichnung,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: schrift.titleSmall?.copyWith(fontSize: 15, height: 1.25),
+                      Positioned(
+                        top: Abstand.sm + 2,
+                        left: Abstand.sm + 2,
+                        child: _Etikett(produkt),
                       ),
-                      const Spacer(),
-                      Preis(produkt),
+                      // Eigener Knopf über dem Foto: ein Tipp darauf öffnet nicht das Produkt
+                      Positioned(
+                        top: Abstand.sm,
+                        right: Abstand.sm,
+                        child: FavoritKnopf(produkt, groesse: 36),
+                      ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                SizedBox(
+                  height: ProduktKarte.textHoehe,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Abstand.md,
+                      Abstand.sm + 4,
+                      Abstand.md,
+                      Abstand.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          zustand ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: schrift.bodySmall?.copyWith(fontSize: 12),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          produkt.bezeichnung,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: schrift.titleSmall?.copyWith(fontSize: 15, height: 1.25),
+                        ),
+                        const Spacer(),
+                        Preis(produkt),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

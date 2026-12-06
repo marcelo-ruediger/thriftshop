@@ -123,6 +123,19 @@ class ShopApi {
   Future<Bestellung> stornieren(String id) async =>
       Bestellung.fromJson(await _client.patch('/bestellungen/$id/stornieren'));
 
+  // --- Favoriten (nur angemeldet) ---------------------------------------------
+
+  /// Die gemerkten Produkte des angemeldeten Kontos, zuletzt gemerkte zuerst.
+  Future<List<Produkt>> favoriten() async =>
+      _liste(await _client.get('/favoriten'), Produkt.fromJson);
+
+  // Die ID kann aus der Adresszeile stammen (Merken nach dem Login) - deshalb kodiert
+  Future<void> favoritMerken(String produktId) =>
+      _client.put('/favoriten/${Uri.encodeComponent(produktId)}');
+
+  Future<void> favoritEntfernen(String produktId) =>
+      _client.delete('/favoriten/${Uri.encodeComponent(produktId)}');
+
   // --- Verwaltung (Mitarbeiter/Administrator) ----------------------------------
 
   Future<List<Produkt>> alleProdukte() async =>

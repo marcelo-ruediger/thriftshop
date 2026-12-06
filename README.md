@@ -39,6 +39,9 @@ The database is filled with 50 products, these accounts and a few sample orders 
 - Cart that survives a page reload and reconciles itself with current prices and stock
 - Checkout with pick-up in store and two payment options (pay on pick-up, invoice)
 - Order history with status, and cancellation of open orders
+- Favourites: a heart on every product; the list is saved with the account, so it is there again
+  after signing in on another device. A guest who taps a heart is sent to sign in, and the product
+  is saved once they have
 - Account page: edit profile, change password, delete account
 - Responsive: top navigation on desktop, bottom navigation on phones
 
@@ -144,8 +147,8 @@ Interactive API documentation is available at `/api/docs` while the backend is r
   checks the role stored in the database. A new account is always a customer; only an
   administrator can assign other roles.
 - **Account deletion:** an account without orders is deleted. One with orders is anonymised so the
-  order records stay consistent: open orders are cancelled, order notes removed, and its login
-  tokens stop working immediately.
+  order records stay consistent: open orders are cancelled, order notes and favourites removed,
+  and its login tokens stop working immediately.
 
 ## Tests
 
@@ -153,11 +156,12 @@ Interactive API documentation is available at `/api/docs` while the backend is r
 make test
 ```
 
-- **Backend:** 72 pytest tests run the real API against a temporary SQLite database — sign-up and
+- **Backend:** 83 pytest tests run the real API against a temporary SQLite database — sign-up and
   login, role checks on every admin route, pricing, stock booking, order status transitions
-  (including two requests racing each other), image upload, demo-mode masking, seeding.
-- **Frontend:** unit tests for the cart, the catalogue filter and the order state, plus static
-  analysis.
+  (including two requests racing each other), favourites, image upload, demo-mode masking,
+  seeding.
+- **Frontend:** unit tests for the cart, the catalogue filter, the order state and the
+  favourites, plus static analysis.
 
 Both run in GitHub Actions on every push (`.github/workflows/ci.yml`).
 
@@ -200,6 +204,8 @@ Any host that runs a Docker container works the same way; the container listens 
   products and orders. `DEMO_MODUS` keeps those accounts usable for every visitor and shows
   them other visitors' names, e-mail addresses and order notes only in masked form. For anything
   beyond a demo, set `SEED_DEMO_DATA=false`, `DEMO_MODUS=false` and `ADMIN_EMAIL`/`ADMIN_PASSWORT`.
+- Favourites belong to an account. All visitors of the demo share the three demo accounts, so
+  they also share those accounts' favourites; a self-registered account has its own list.
 - The admin order list shows the newest 200 orders; product and user lists are not paginated.
 - The two typefaces (Inter, Fraunces) are loaded from Google Fonts at runtime. For a real German
   shop they should be bundled with the app instead.

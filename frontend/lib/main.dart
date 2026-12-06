@@ -14,6 +14,7 @@ import 'models/produkt.dart';
 import 'providers/admin_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/bestell_provider.dart';
+import 'providers/favoriten_provider.dart';
 import 'providers/katalog_provider.dart';
 import 'providers/warenkorb_provider.dart';
 import 'services/shop_api.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
   final katalog = KatalogProvider(api);
   final warenkorb = WarenkorbProvider(prefs);
   final bestellungen = BestellProvider(api);
+  final favoriten = FavoritenProvider(api);
   final admin = AdminProvider(api);
 
   client.beiAbgelaufenerSitzung = auth.sitzungAbgelaufen;
@@ -52,13 +54,28 @@ Future<void> main() async {
       warenkorb.abgleichen(katalog.produkte);
     }
   });
-  // Nach dem Abmelden bleiben keine Daten des vorherigen Benutzers im Speicher
+  // Die Merkliste kommt frisch vom Server und kann Artikel enthalten, die erst nach dem
+  // Start der App eingestellt oder umbenannt wurden. Dann den Katalog still nachladen,
+  // damit ihre Produktseite sie findet - je Liste höchstens einmal.
+  List<Produkt>? geprueft;
+  favoriten.addListener(() {
+    final gemerkt = favoriten.produkte;
+    if (gemerkt == null || identical(gemerkt, geprueft) || !katalog.geladen) return;
+    geprueft = gemerkt;
+    if (gemerkt.any((produkt) => katalog.produktNachSlug(produkt.slug) == null)) {
+      katalog.laden(still: true);
+    }
+  });
+  // Nach dem Abmelden bleiben keine Daten des vorherigen Benutzers im Speicher;
+  // nach dem Anmelden wird die Merkliste des Kontos geholt (für die Herzen im Katalog)
   var warAngemeldet = false;
   auth.addListener(() {
     if (warAngemeldet && !auth.angemeldet) {
       bestellungen.leeren();
+      favoriten.leeren();
       admin.leeren();
     }
+    if (!warAngemeldet && auth.angemeldet) favoriten.laden();
     warAngemeldet = auth.angemeldet;
   });
 
@@ -72,6 +89,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: katalog),
         ChangeNotifierProvider.value(value: warenkorb),
         ChangeNotifierProvider.value(value: bestellungen),
+        ChangeNotifierProvider.value(value: favoriten),
         ChangeNotifierProvider.value(value: admin),
       ],
       child: const ThriftshopApp(),

@@ -16,7 +16,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from app.api import auth, benutzer, bestellungen, kategorien, produkte, zustaende
+from app.api import auth, benutzer, bestellungen, favoriten, kategorien, produkte, zustaende
 from app.core.config import einstellungen
 from app.core.datenbank import schema_erstellen, verbinden
 from app.seed import administrator_sicherstellen, demo_datenbank_bereitstellen
@@ -73,7 +73,7 @@ async def integritaetsfehler(_request: Request, fehler: sqlite3.IntegrityError):
 
 
 api = APIRouter(prefix="/api")
-for modul in (auth, produkte, kategorien, zustaende, bestellungen, benutzer):
+for modul in (auth, produkte, kategorien, zustaende, bestellungen, favoriten, benutzer):
     api.include_router(modul.router)
 
 
